@@ -1,10 +1,11 @@
 "use strict";
 const scope = new URL(self.registration.scope);
 const cachePrefix = "wata-tori:" + scope.pathname + ":";
-const cacheName = cachePrefix + "v1.0.0";
+const cacheName = cachePrefix + "v1.1.1";
 const paths = ["./index.html", "./manifest.webmanifest", "./install.js",
   "./icons/character.webp", "./icons/icon-180.png", "./icons/icon-192.png",
-  "./icons/icon-512.png", "./icons/maskable-512.png"];
+  "./icons/icon-512.png", "./icons/maskable-512.png", "./fonts/zen-maru-gothic-500.woff",
+  "./fonts/zen-maru-gothic-700.woff", "./fonts/quicksand-variable.ttf"];
 const assets = new Set(paths.map(path => new URL(path, scope).href));
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName);
