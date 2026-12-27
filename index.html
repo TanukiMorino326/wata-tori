@@ -200,16 +200,39 @@ function results(){
  else pane.append(node("p","sub","選択回答がないため、割合は表示しません。"));
  const previewLabel=node("label","note-label","AIに渡す文面（共有前に編集できます）");previewLabel.htmlFor="share-text";pane.append(previewLabel);
  const preview=node("textarea");preview.id="share-text";preview.rows=8;preview.value=exportText(answers,false);pane.append(preview);
- const e=node("label","choice");const ch=node("input");ch.type="checkbox";e.append(ch,document.createTextNode("回答一覧・自由記述も文面の末尾に入れる"));pane.append(e);
+ const e=node("label","choice");const ch=node("input");ch.type="checkbox";e.append(ch,document.createTextNode("回答一覧・自由記述も文面に入れる"));pane.append(e);
  let oldTail="";
  ch.onchange=()=>{if(!ch.checked&&oldTail&&preview.value.includes(oldTail)){preview.value=preview.value.replace(oldTail,"")}
  else if(!ch.checked&&oldTail){status.textContent="回答部分が編集されています。共有前に、残したくない記述がないか文面を確認してください。";return}
  else if(ch.checked){oldTail=exportText(answers,true).slice(exportText(answers,false).length);preview.value+=oldTail}
  status.textContent=""};
+ const option=node("label","choice"), habits=node("input");
+ habits.type="checkbox";habits.id="habits";
+ option.append(habits,document.createTextNode("AIに、自分に合う記録の習慣を提案してもらう"));
+ const extra=node("div");extra.hidden=true;extra.id="habit-options";
+ habits.setAttribute("aria-controls",extra.id);
+ const requestLabel=node("label","note-label","取扱説明書に添えるお願い（編集できます）");
+ requestLabel.htmlFor="habit-request";
+ const request=node("textarea");request.id=requestLabel.htmlFor;request.rows=7;
+ request.value="私の希望に合わせて、AIに記録や情報整理を手伝ってもらう習慣を、無理なく続けられるものに絞って最大3つ提案してください。各案に「いつ」「何と声をかけるか」「あとでどう確認するか」を添え、今日から試すならどれがよいか教えてください。記憶・保存・通知は実際に使える機能の範囲で扱い、不明な場合は確認方法を示してください。今回は提案だけで、登録や共有はしないでください。";
+ extra.append(requestLabel,request);
+ pane.append(option,extra,node("p","sub","コピーして、いつものAIに貼り付けてください。自動送信はしません。"));
+ habits.onchange=()=>{extra.hidden=!habits.checked;status.textContent=""};
+ function message(){
+   const body=preview.value;
+   if(!habits.checked||!request.value.trim())return body;
+   // Keep instructions outside the optional block of raw answers.
+   const at=body.indexOf("\nここからは回答メモです。");
+   const cut=at<0?body.length:at;
+   return body.slice(0,cut)+"\n\n【習慣の相談】\n"+request.value.trim()+"\n"+body.slice(cut);
+ }
  const a=node("div","actions");const status=node("p","sub copy-status");status.setAttribute("role","status");
- const copy=async()=>{try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(preview.value);const check=node("span","copy-check","✓");check.setAttribute("aria-hidden","true");status.replaceChildren(check,document.createTextNode("コピーしました。"));}catch{preview.focus();preview.select();status.textContent="文面を選択しました。端末のコピー操作を使ってください。"}};
+ const copy=async()=>{try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(message());const check=node("span","copy-check","✓");check.setAttribute("aria-hidden","true");status.replaceChildren(check,document.createTextNode("コピーしました。"));}catch{
+ const manual=node("textarea");manual.readOnly=true;manual.rows=6;manual.value=message();
+ manual.setAttribute("aria-label","手動コピー用の全文");
+ status.replaceChildren(manual);manual.focus();manual.select();status.prepend("全文を選択しました。端末のコピー操作を使ってください。")}};
  a.append(button("コピー",copy,true));
- if(navigator.share)a.append(button("共有",async()=>{if(!preview.value.trim()){status.textContent="共有する文面を入力してください。";return}try{await navigator.share({text:preview.value});status.textContent="端末の共有メニューを使いました。";}catch(e){if(e.name!=="AbortError"){status.textContent="共有を開けませんでした。「コピー」を使ってください。"}}}));
+ if(navigator.share)a.append(button("共有",async()=>{if(!message().trim()){status.textContent="共有する文面を入力してください。";return}try{await navigator.share({text:message()});status.textContent="端末の共有メニューを使いました。";}catch(e){if(e.name!=="AbortError"){status.textContent="共有を開けませんでした。「コピー」を使ってください。"}}}));
  a.append(button("回答を見直す",()=>show(0)),button("最初からやり直す",()=>{if(confirm("回答を消して最初からやり直しますか？")){answers=blank();show(0)}}));pane.append(a,status);
  const d=node("details");d.append(node("summary","","この端末で回答一覧を見る"));const list=node("ol");answers.forEach((x,i)=>list.append(node("li","record",Q[i][0]+" "+rawLine(x,i))));d.append(list);pane.append(d);heading(title);
 }
